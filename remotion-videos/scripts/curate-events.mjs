@@ -221,7 +221,7 @@ for (const g of later) {
 const dateWord = (g) => (g.date > to ? short(g.date, { weekday: "long", day: "numeric", month: "long" }) : short(g.date, { weekday: "long" }));
 const dayLabel = (g) => `${dateWord(g)}${g.start_time ? ` ${(() => { let [h, m] = g.start_time.split(":").map(Number); const p = h >= 12 ? "pm" : "am"; h = h % 12 || 12; return m ? `${h}.${String(m).padStart(2, "0")}${p}` : `${h}${p}`; })()}` : ""}`;
 
-// Organisers' Instagram handles, so captions can tag them (Rob, 30 Nov 2026: tell organisers we feature them).
+// Organisers' Instagram handles, so captions can tag them (Rob, 29 Nov 2026: tell organisers we feature them).
 // From the listing ("From @x on Instagram", "(@x)") or the organiser watchlist. The watchlist is service-role
 // only: with the anon key (local runs) it comes back empty and only listing handles are used.
 const watch = await rest("event_watchlist?select=handle,name&platform=eq.instagram&active=eq.true").catch(() => []);
