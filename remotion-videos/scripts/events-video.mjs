@@ -203,7 +203,7 @@ async function upload() {
     ...items.map((t) => {
       const where = t.where ? `, ${t.where.split(",")[0]}` : "";
       const kind = t.kind ? `: ${t.kind}` : "";
-      return `${t.hook.split(". ")[0]} · ${t.title.replace(/\.{2,}/g, " ")}${kind}${where}`;
+      return `${t.hook.split(". ")[0]} · ${t.title.replace(/\.{2,}/g, " ")}${kind}${where}${t.instagram ? ` · @${t.instagram}` : ""}`;
     }),
     "",
     "Details for each at events.blkoutuk.com (link in bio).",
