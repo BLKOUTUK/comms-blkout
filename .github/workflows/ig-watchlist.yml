@@ -1,0 +1,41 @@
+# Weekly Instagram organiser watchlist (29 Nov 2026): reads recent posts from every account in
+# public.event_watchlist and sends new events to moderation as pending. See scripts/ig-watchlist.py.
+# Three Sunday slots because GitHub cron skips hours at a time; the seen-ledger makes reruns no-ops.
+name: Instagram watchlist
+on:
+  schedule:
+    - cron: "15 4 * * 0"
+    - cron: "15 6 * * 0"
+    - cron: "15 9 * * 0"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Dry run: read and extract, write nothing"
+        type: boolean
+        default: true
+      lookback_days:
+        description: "How many days of posts to read"
+        default: "8"
+permissions:
+  contents: read
+concurrency:
+  group: ig-watchlist
+  cancel-in-progress: false
+jobs:
+  watchlist:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Read organisers' posts and queue new events
+        env:
+          META_PAGE_TOKEN: ${{ secrets.META_PAGE_TOKEN }}
+          IG_USER_ID: "17841403920630280"
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          LOOKBACK_DAYS: ${{ inputs.lookback_days || '8' }}
+          DRY: ${{ inputs.dry_run && '--dry-run' || '' }}
+        run: python3 -I scripts/ig-watchlist.py $DRY
