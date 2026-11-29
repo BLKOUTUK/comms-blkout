@@ -5,8 +5,8 @@ const SOCIAL_CHANNELS = [
   {
     id: 'instagram',
     platform: 'Instagram',
-    handle: '@blkout_uk',
-    url: 'https://instagram.com/blkout_uk',
+    handle: '@blkoutuk',
+    url: 'https://instagram.com/blkoutuk',
     description: 'Visual stories from our community, events, and organizing work.',
     icon: Instagram,
     gradient: 'from-purple-500 to-pink-500',
