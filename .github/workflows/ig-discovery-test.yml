@@ -1,0 +1,18 @@
+# One-off, read-only test (29 Nov 2026): can Instagram Business Discovery read the
+# recent posts of the organisers we want on the events watchlist? Manual start only.
+name: IG discovery test
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Read recent posts from the test accounts
+        env:
+          META_PAGE_TOKEN: ${{ secrets.META_PAGE_TOKEN }}
+          IG_USER_ID: "17841403920630280"
+        run: python3 -I scripts/ig-business-discovery-test.py
