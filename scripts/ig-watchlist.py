@@ -9,7 +9,7 @@
 #
 # Env: META_PAGE_TOKEN, IG_USER_ID, SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, OPENROUTER_API_KEY,
 #      optional TELEGRAM_BOT_TOKEN/TELEGRAM_CHAT_ID, LOOKBACK_DAYS (default 8), IG_MODEL.
-import base64, datetime as dt, json, os, re, sys, urllib.error, urllib.parse, urllib.request
+import base64, datetime as dt, time, json, os, re, sys, urllib.error, urllib.parse, urllib.request
 
 DRY = "--dry-run" in sys.argv
 E = os.environ
@@ -87,12 +87,19 @@ def extract(post, w):
     content = [{"type": "text", "text": PROMPT.format(today=TODAY.isoformat(), posted=post["timestamp"][:10], name=w["name"],
                                                       handle=w["handle"], caption=(post.get("caption") or "(no caption)")[:3000])}]
     content += image_parts(post)
-    r = http("https://openrouter.ai/api/v1/chat/completions",
-             {"model": MODEL, "messages": [{"role": "user", "content": content}], "temperature": 0, "max_tokens": 1200},
-             {"Authorization": "Bearer " + E["OPENROUTER_API_KEY"], "Content-Type": "application/json"}, timeout=120)
-    txt = r["choices"][0]["message"]["content"]
-    m = re.search(r"\{.*\}", txt, re.S)
-    return json.loads(m.group(0)).get("events", []) if m else []
+    last = None
+    for _ in range(2):  # one retry on a malformed reply
+        r = http("https://openrouter.ai/api/v1/chat/completions",
+                 {"model": MODEL, "messages": [{"role": "user", "content": content}], "temperature": 0, "max_tokens": 2000,
+                  "response_format": {"type": "json_object"}},
+                 {"Authorization": "Bearer " + E["OPENROUTER_API_KEY"], "Content-Type": "application/json"}, timeout=120)
+        txt = (r.get("choices") or [{}])[0].get("message", {}).get("content") or ""
+        m = re.search(r"\{.*\}", txt, re.S)
+        try:
+            return json.loads(m.group(0)).get("events", []) if m else []
+        except json.JSONDecodeError as e:
+            last = e
+    raise last
 
 
 DAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
@@ -125,11 +132,12 @@ def is_duplicate(ev, d, w, permalink):
     for r in rows:
         if r.get("url") and r["url"] in (permalink, ev.get("ticket_url")):
             return r
-        o = norm(r.get("organizer")).strip()
-        if o and any(k and (k in o or o in k) for k in org_keys):
-            return r
         rw = words(r.get("title"))
-        if tw and rw and len(tw & rw) / len(tw | rw) >= 0.4:
+        overlap = len(tw & rw) / len(tw | rw) if tw and rw else 0
+        if overlap >= 0.4:
+            return r
+        o = norm(r.get("organizer")).strip()  # same organiser, same day: only a duplicate if the titles share a word
+        if o and overlap > 0 and any(k and (k in o or o in k) for k in org_keys):
             return r
     return None
 
@@ -164,21 +172,32 @@ def main():
         health(0, "OPENROUTER_API_KEY not set")
         telegram("Instagram watchlist FAILED: no OpenRouter key on GitHub, so nothing was read this week.")
         sys.exit(1)
-    watch = sb_get("event_watchlist?select=id,handle,name&platform=eq.instagram&active=eq.true&order=handle")
+    watch = sb_get("event_watchlist?select=id,handle,name&platform=eq.instagram&active=eq.true&order=last_checked_at.asc.nullsfirst,handle")
+    if E.get("HANDLES"):  # testing: limit to named accounts
+        watch = [w for w in watch if w["handle"] in E["HANDLES"].split(",")]
     since = NOW - dt.timedelta(days=LOOKBACK)
     stats = {"accounts": len(watch), "read": 0, "posted": 0, "posts": 0, "unreadable": [], "inserted": [], "dupes": 0, "llm_fail": 0}
     pending = {}  # (handle, date) -> event, collapses repeat posts about the same night
     for w in watch:
-        fields = (f"business_discovery.username({w['handle']}){{media.limit(12){{timestamp,media_type,caption,media_url,"
+        fields = (f"business_discovery.username({w['handle']}){{media.limit(10){{timestamp,media_type,caption,media_url,"
                   f"permalink,children{{media_type,media_url}}}}}}")
-        try:
-            d = http(f"{GRAPH}/{E['IG_USER_ID']}?" + urllib.parse.urlencode({"fields": fields, "access_token": E["META_PAGE_TOKEN"]}))
-            media = d["business_discovery"].get("media", {}).get("data", [])
-            err = None
-        except urllib.error.HTTPError as e:
-            media, err = [], (json.loads(e.read() or b"{}").get("error", {}).get("message") or f"HTTP {e.code}")[:200]
-        except Exception as e:
-            media, err = [], str(e)[:200]
+        media, err = [], None
+        for attempt in range(4):
+            try:
+                d = http(f"{GRAPH}/{E['IG_USER_ID']}?" + urllib.parse.urlencode({"fields": fields, "access_token": E["META_PAGE_TOKEN"]}))
+                media, err = d["business_discovery"].get("media", {}).get("data", []), None
+                break
+            except urllib.error.HTTPError as e:
+                info = json.loads(e.read() or b"{}").get("error", {})
+                err = (info.get("message") or f"HTTP {e.code}")[:200]
+                if info.get("code") in (4, 17, 32, 613) and attempt < 3:  # Meta rate limits: wait, then retry
+                    print(f"  rate limited on @{w['handle']}, waiting 5 min")
+                    time.sleep(300)
+                    continue
+                break
+            except Exception as e:
+                err = str(e)[:200]
+                break
         recent = [m for m in media if dt.datetime.fromisoformat(m["timestamp"].replace("+0000", "+00:00")) >= since]
         if err:
             stats["unreadable"].append(w["handle"])

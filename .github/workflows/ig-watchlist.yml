@@ -13,6 +13,9 @@ on:
         description: "Dry run: read and extract, write nothing"
         type: boolean
         default: true
+      handles:
+        description: "Testing: comma-separated handles only (blank = whole watchlist)"
+        default: ""
       lookback_days:
         description: "How many days of posts to read"
         default: "8"
@@ -24,7 +27,7 @@ concurrency:
 jobs:
   watchlist:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - name: Read organisers' posts and queue new events
@@ -37,5 +40,6 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           LOOKBACK_DAYS: ${{ inputs.lookback_days || '8' }}
+          HANDLES: ${{ inputs.handles }}
           DRY: ${{ inputs.dry_run && '--dry-run' || '' }}
         run: python3 -I scripts/ig-watchlist.py $DRY
