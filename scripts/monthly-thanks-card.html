@@ -7,7 +7,7 @@
      eyebrow is tracked .16em (not .3em) so it fits the 920px column. Names and handles get identical
      treatment (lemon em-dash bullet, cream text): no organiser is marked as more prominent. -->
 <html><head><meta charset="utf-8">
-<link href="https://fonts.googleapis.com/css2?family=Work+Sans:wght@500;900&family=Fraunces:ital,wght@1,500&family=IBM+Plex+Mono:wght@500&display=block" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Work+Sans:wght@400;500;900&family=Fraunces:ital,wght@1,500&family=IBM+Plex+Mono:wght@500&display=block" rel="stylesheet">
 <style>
   :root { --ground:#0a0a14; --cream:#f5f1e8; --cream-muted:#a8a195; --lemon:#ffe600; --gold:#d4af37; }
   * { box-sizing:border-box; margin:0; padding:0; }
@@ -20,11 +20,11 @@
   h1 .stop, .mark .stop { color:var(--lemon); }
   .dek { font:italic 500 34px/1.25 'Fraunces', serif; color:var(--cream-muted); margin-top:28px; }
   .body { flex:1; display:flex; flex-direction:column; justify-content:flex-start; gap:80px; min-height:0; padding:56px 0 32px; }
-  h2 { font:italic 500 40px/1.1 'Fraunces', serif; color:var(--cream-muted); margin-bottom:36px; }
-  h2 .dash { color:var(--lemon); font-style:normal; }
+  h2 { font:500 28px/1.2 'IBM Plex Mono', monospace; letter-spacing:.15em; text-transform:uppercase; color:var(--lemon); margin-bottom:32px; }
+  h2 .dash { color:var(--lemon); }
   ul { list-style:none; font:400 var(--size)/1.25 'Work Sans', sans-serif; }
-  li { padding-left:1.1em; text-indent:-1.1em; }
-  li::before { content:'—'; color:var(--lemon); display:inline-block; width:1.1em; text-indent:0; }
+  li { padding-left:1.5em; text-indent:-1.5em; }
+  li::before { content:'—'; color:var(--lemon); display:inline-block; width:1.5em; text-indent:0; } /* 0.5em clear of the name */
   li + li { margin-top:calc(var(--size) * .3); }
   .more { font:500 30px/1 'IBM Plex Mono', monospace; letter-spacing:.2em; text-transform:uppercase; color:var(--cream); text-align:right; margin-bottom:24px; }
   .foot { display:flex; justify-content:space-between; align-items:baseline; border-top:4px solid var(--gold); padding-top:28px; }
