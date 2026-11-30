@@ -54,16 +54,25 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       skip: ${{ steps.check.outputs.skip }}
+      week: ${{ steps.check.outputs.week }}
     steps:
       - id: check
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           EVENT: ${{ github.event_name }}
+          WEEK_INPUT: ${{ inputs.week_label }}
         run: |
-          # Manual runs always go ahead. A scheduled run skips if this ISO week's digest exists.
+          # The digest belongs to the week ending on the most recent Sunday (today, on a Sunday).
+          # A midweek catch-up therefore counts for the week just gone, not the coming one, so it
+          # never takes the next Sunday's slot (25 Nov 2026: a Wednesday re-run was tagged W48 and
+          # the Sunday 29 Nov edition skipped itself). Every later step uses this one week tag.
+          SUN=$(date -u -d "-$(( $(date -u +%u) % 7 )) days" +%F)
+          WEEK="${WEEK_INPUT:-$(date -u -d "$SUN" +%G-W%V)}"
+          echo "week=${WEEK}" >> "$GITHUB_OUTPUT"
+          echo "Week: ${WEEK}"
+          # Manual runs always go ahead. A scheduled run skips if this week's digest exists.
           if [ "$EVENT" != "schedule" ]; then echo "skip=false" >> "$GITHUB_OUTPUT"; exit 0; fi
-          WEEK=$(date -u +%G-W%V)
           N=$(curl -fsS "${SUPABASE_URL%/}/rest/v1/aivor_digests?select=week_tag&week_tag=eq.${WEEK}" \
                 -H "apikey: ${SUPABASE_SERVICE_ROLE_KEY}" -H "Authorization: Bearer ${SUPABASE_SERVICE_ROLE_KEY}" | grep -c week_tag || true)
           if [ "$N" -gt 0 ]; then echo "Digest ${WEEK} already recorded: this run is not needed."; echo "skip=true" >> "$GITHUB_OUTPUT"
@@ -104,7 +113,7 @@ jobs:
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           SUPABASE_BUCKET: ${{ secrets.SUPABASE_BUCKET }}
           BLKOUT_PLATFORM_ENV: /dev/null
-          WEEK_LABEL: ${{ inputs.week_label }}
+          WEEK_LABEL: ${{ needs.already-done.outputs.week }}
           SKIP_CURATOR: ${{ inputs.skip_curator }}
           SKIP_LIPSYNC: ${{ inputs.skip_lipsync }}
         run: |
@@ -140,7 +149,7 @@ jobs:
           # 31 Oct 2026: unlisted again, now that Rob signs off on Telegram and
           # publish-news-video.yml makes it public (it no longer publishes to nobody).
           YT_PRIVACY: ${{ inputs.privacy || 'unlisted' }}
-          WEEK_LABEL: ${{ inputs.week_label }}
+          WEEK_LABEL: ${{ needs.already-done.outputs.week }}
         run: |
           set -e
           ARGS=(--aspect 9x16 --privacy "$YT_PRIVACY")
@@ -154,7 +163,7 @@ jobs:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           SUPABASE_BUCKET: ${{ secrets.SUPABASE_BUCKET }}
-          WEEK_LABEL: ${{ inputs.week_label }}
+          WEEK_LABEL: ${{ needs.already-done.outputs.week }}
         run: |
           set -e
           ARGS=(--aspect 9x16)
@@ -172,11 +181,11 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           APPROVALS_BOT_TOKEN: ${{ secrets.APPROVALS_BOT_TOKEN }}
-          WEEK_LABEL: ${{ inputs.week_label }}
+          WEEK_LABEL: ${{ needs.already-done.outputs.week }}
         run: |
           set -e
-          # Same week rule as upload-youtube.mjs and host-digest.mjs: the ISO week of today.
-          WEEK="${WEEK_LABEL:-$(date -u +%G-W%V)}"
+          # The week tag from the already-done job (same tag the other steps used).
+          WEEK="${WEEK_LABEL}"
           node scripts/events-video.mjs request --kind news --week-label "$WEEK"
 
       - name: Failure summary
