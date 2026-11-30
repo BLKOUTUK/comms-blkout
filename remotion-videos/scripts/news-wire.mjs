@@ -105,7 +105,7 @@ const renderProps = moment === "open"
 console.log(`Due today (${today}): ${moment} · ${JSON.stringify(props)}`);
 
 // ---- caption -----------------------------------------------------------------------
-const SIGN = "News for us. Curated by you.\nBLKOUT\nAre you in?\n\nVote at news.blkoutuk.com (link in bio). No login.\n\n#BLKOUT #BlackQueer #BlackQueerMen #QueerUK";
+const SIGN = "News for us. Curated by you.\nBLKOUT\nAre you in?\n\nVote at https://news.blkoutuk.com. No login.\n\n#BLKOUT #BlackQueer #BlackQueerMen #QueerUK";
 const caption = {
   open: `Haven't you heard?\n\nYou decide which stories lead our news digest. Comment the number of each story you back (one vote per story), before ${longDate(end)}:\n\n${storyList.map((a, i) => `${i + 1}. ${a.title}`).join("\n")}\n\n${SIGN}`,
   voted: `Have you voted?\n\nThe stories that matter to you lead the digest, but only if you say so. Vote before ${longDate(end)}.\n\n${SIGN}`,
