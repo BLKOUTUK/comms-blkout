@@ -206,7 +206,7 @@ async function upload() {
       return `${t.hook.split(". ")[0]} · ${t.title.replace(/\.{2,}/g, " ")}${kind}${where}${t.instagram ? ` · @${t.instagram}` : ""}`;
     }),
     "",
-    "Details for each at events.blkoutuk.com (link in bio).",
+    "Details for each: https://blkoutuk.com/now",  // link in bio retired (Rob, 26 Nov 2026)
     "",
     "Running something for Black queer people? Put it on the list. It's free, and we'll help your people find you.",
     "",
