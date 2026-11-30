@@ -1,0 +1,45 @@
+# Monthly organiser thank-you (30 Nov 2026): on the 1st, drafts last month's thank-you card + caption
+# into content_calendar (status draft) and sends it to Rob on Telegram. Nothing posts until Rob sets
+# the row to Scheduled in Comms admin; post-register.yml then posts it. See scripts/monthly-thanks.py.
+name: Monthly organiser thank-you
+on:
+  schedule:
+    - cron: "0 8 1 * *"
+    - cron: "0 11 1 * *"   # second try: GitHub cron skips; the script skips a month already drafted
+  workflow_dispatch:
+    inputs:
+      month:
+        description: "Month to thank, YYYY-MM (blank = last month)"
+        default: ""
+      dry_run:
+        description: "Dry run: render and print, write nothing"
+        type: boolean
+        default: true
+permissions:
+  contents: read
+jobs:
+  thanks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Draft the thank-you post
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          SUPABASE_BUCKET: ${{ secrets.SUPABASE_BUCKET }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          MONTH: ${{ inputs.month }}
+          DRY: ${{ inputs.dry_run && '--dry-run' || '' }}
+        run: |
+          ARGS=()
+          [ -n "$MONTH" ] && ARGS+=(--month "$MONTH")
+          [ -n "$DRY" ] && ARGS+=(--dry-run --out monthly-thanks.png)
+          python3 -I scripts/monthly-thanks.py "${ARGS[@]}"
+      - name: Keep the dry-run card
+        if: ${{ inputs.dry_run }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: monthly-thanks-card
+          path: monthly-thanks-*.png

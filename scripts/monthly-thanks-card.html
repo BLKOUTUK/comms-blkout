@@ -1,0 +1,54 @@
+<!doctype html>
+<!-- Monthly organiser thank-you card, 1080x1350 (Instagram portrait). Filled by scripts/monthly-thanks.py:
+     __EYEBROW__, __SIZE__, __BODY__, __MORE__ are replaced. Events section accent = lemon; gold = the
+     connective thread (footer rule). One name per line; a busy month becomes a carousel, split by the script
+     using body[data-fits]. Canvas exception: DESIGN.md sizes are for web pages; this 1080px card shows at
+     ~0.37x on a phone, so labels and Fraunces run larger than the web caps to stay readable, and the
+     eyebrow is tracked .16em (not .3em) so it fits the 920px column. Names and handles get identical
+     treatment (lemon em-dash bullet, cream text): no organiser is marked as more prominent. -->
+<html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Work+Sans:wght@500;900&family=Fraunces:ital,wght@1,500&family=IBM+Plex+Mono:wght@500&display=block" rel="stylesheet">
+<style>
+  :root { --ground:#0a0a14; --cream:#f5f1e8; --cream-muted:#a8a195; --lemon:#ffe600; --gold:#d4af37; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  html, body { width:1080px; height:1350px; background:var(--ground); color:var(--cream); overflow:hidden; }
+  .card { position:absolute; inset:0; padding:72px 80px 64px; display:flex; flex-direction:column; }
+  .eyebrow { display:flex; justify-content:space-between; font:500 32px/1 'IBM Plex Mono', monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--lemon); }
+  .rule { height:4px; background:var(--lemon); margin:28px 0 56px; }
+  h1 { font:900 96px/.85 'Work Sans', sans-serif; text-transform:uppercase; letter-spacing:-.025em; }
+  h1.cont { font-size:56px; line-height:1; }
+  h1 .stop, .mark .stop { color:var(--lemon); }
+  .dek { font:italic 500 34px/1.25 'Fraunces', serif; color:var(--cream-muted); margin-top:28px; }
+  .body { flex:1; display:flex; flex-direction:column; justify-content:flex-start; gap:80px; min-height:0; padding:56px 0 32px; }
+  h2 { font:italic 500 40px/1.1 'Fraunces', serif; color:var(--cream-muted); margin-bottom:36px; }
+  h2 .dash { color:var(--lemon); font-style:normal; }
+  ul { list-style:none; font:400 var(--size)/1.25 'Work Sans', sans-serif; }
+  li { padding-left:1.1em; text-indent:-1.1em; }
+  li::before { content:'—'; color:var(--lemon); display:inline-block; width:1.1em; text-indent:0; }
+  li + li { margin-top:calc(var(--size) * .3); }
+  .more { font:500 30px/1 'IBM Plex Mono', monospace; letter-spacing:.2em; text-transform:uppercase; color:var(--cream); text-align:right; margin-bottom:24px; }
+  .foot { display:flex; justify-content:space-between; align-items:baseline; border-top:4px solid var(--gold); padding-top:28px; }
+  .url { font:500 32px/1 'IBM Plex Mono', monospace; letter-spacing:.06em; }
+  .mark { font:900 52px/1 'Work Sans', sans-serif; letter-spacing:-.01em; }
+</style></head>
+<body style="--size:__SIZE__px"><div class="card">
+  <div class="eyebrow">__EYEBROW__</div>
+  <div class="rule"></div>
+  __HEAD__
+  <div class="body" id="body">
+    __BODY__
+  </div>
+  __MORE__
+  <div class="foot"><div class="url">events.blkoutuk.com</div><div class="mark">BLKOUT<span class="stop">.</span></div></div>
+</div>
+<script>
+  document.fonts.ready.then(() => {
+    const body = document.getElementById('body');
+    const cs = getComputedStyle(body);
+    const secs = [...body.children];
+    const need = secs.reduce((h, el) => h + el.getBoundingClientRect().height, 0)
+      + parseFloat(cs.rowGap || 0) * Math.max(0, secs.length - 1) + parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
+    document.body.dataset.fits = need <= body.clientHeight;
+  });
+</script>
+</body></html>
