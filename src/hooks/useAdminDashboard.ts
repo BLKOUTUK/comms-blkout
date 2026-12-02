@@ -60,11 +60,6 @@ export interface AdminDashboardSnapshot {
     acknowledged_awaiting_met: number;
     latest_gesture_at: string | null;
   } | null;
-  being_met: {
-    met_in_window: number;
-    landed: number;
-    median_hours_to_met_90d: number | null;
-  } | null;
   grant_pipeline: PipelineBid[];
   memberships_by_tier: MembershipTier[];
   identifiers: OrgIdentifiers;
