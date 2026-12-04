@@ -58,7 +58,7 @@ const BEAM_DAY = {
 /* Living in the Life: the membership funnel's first door. `essay` stays empty until the
    landing page is live (commons.blkoutuk.com/living-in-the-life), so no button ever 404s. */
 const LITL = {
-  film: 'https://youtu.be/781gzzyNYh4',
+  film: 'https://youtu.be/Wr3PGd6xYWY',
   essay: '',
 };
 
