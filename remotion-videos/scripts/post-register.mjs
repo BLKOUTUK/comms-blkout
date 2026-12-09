@@ -212,7 +212,11 @@ async function main() {
     const closed = [];
     for (const u of info.gate) {
       const g = await fetch(u, { method: "GET", redirect: "manual" }).catch(() => null);
-      if (!g || g.status !== 200) closed.push(`${u} → ${g ? g.status : "no answer"}`);
+      if (g && g.status === 200) continue;
+      // YouTube's oembed answers 401 both for private videos AND for public ones with embedding
+      // switched off (9 Dec 2026: two public Studio Shorts held for hours). On a 401, ask the watch page.
+      if (g && g.status === 401 && /youtube\.com\/oembed/.test(u) && await youtubeLive(u)) continue;
+      closed.push(`${u} → ${g ? g.status : "no answer"}`);
     }
     if (closed.length && todo.length) {
       console.log(`${label}: live gate closed (${closed.join("; ")}); will retry next run`);
@@ -251,3 +255,13 @@ async function main() {
 }
 
 main().catch(async (e) => { console.error(e.message); await say(`Poster FAILED: ${e.message}`); process.exit(1); });
+
+// Public on YouTube? The watch page says so even when embedding is off. Private → false.
+async function youtubeLive(u) {
+  const m = decodeURIComponent(u).match(/(?:shorts\/|[?&]v=|youtu\.be\/)([\w-]{11})/);
+  if (!m) return false;
+  const r = await fetch(`https://www.youtube.com/watch?v=${m[1]}`, { headers: { "User-Agent": "Mozilla/5.0", "Accept-Language": "en-GB" } }).catch(() => null);
+  if (!r || r.status !== 200) return false;
+  const t = await r.text();
+  return /"playabilityStatus":\{"status":"OK"/.test(t) && !/"isPrivate":true/.test(t);
+}
