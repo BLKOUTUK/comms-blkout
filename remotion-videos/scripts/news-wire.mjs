@@ -37,8 +37,20 @@ const need = ["SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY", "SUPABASE_BUCKET", ..
 const missing = need.filter((k) => !env[k]);
 if (missing.length) { console.error(`✗ FAILED: missing ${missing.join(", ")}`); process.exit(1); }
 
+// Runners sometimes can't connect to news.blkoutuk.com for a while (timeouts 23 Aug, 6 Sep, 27 Sep,
+// 25 Oct, 12 Dec 2026, site healthy each time). Reads retry on a network error, over about 6 minutes.
+const fetchRetry = async (url, init) => {
+  const safe = !init?.method || init.method === "GET";
+  for (const wait of [20, 60, 120, 180, 0]) {
+    try { return await fetch(url, init); } catch (e) {
+      if (!safe || !wait) throw e;
+      console.log(`… ${url.split("?")[0]}: ${e.cause?.code || e.message}; retrying in ${wait}s`);
+      await new Promise((r) => setTimeout(r, wait * 1000));
+    }
+  }
+};
 const getJson = async (url, init) => {
-  const r = await fetch(url, init);
+  const r = await fetchRetry(url, init);
   const j = await r.json().catch(() => ({}));
   if (!r.ok || j.error) throw new Error(`${url.split("?")[0]}: HTTP ${r.status} ${JSON.stringify(j.error || j).slice(0, 300)}`);
   return j;
