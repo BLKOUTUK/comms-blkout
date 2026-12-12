@@ -23,6 +23,13 @@ const LIVE = args.live;
 const WINDOW_MS = Number(args["window-hours"]) * 3600_000;
 const GRAPH = "https://graph.facebook.com/v21.0";
 const IG_ID = "17841403920630280", PAGE_ID = "252227404975585";
+// Instagram accounts. "instagram" = @blkoutuk through the BLKOUT UK Page token. "instagram_studio" =
+// @studio.blkout through its own Instagram-login token (graph.instagram.com; lasts 60 days, renew with
+// ~/blkout/projects/blkout-film-studio/tools/connect-studio-wizard.sh). Added 12 Dec 2026.
+const IG = {
+  main: { base: GRAPH, id: IG_ID, token: () => env.META_PAGE_TOKEN },
+  studio: { base: "https://graph.instagram.com/v21.0", id: "17841465448649988", token: () => env.IG_STUDIO_TOKEN },
+};
 
 const db = (path, init = {}) =>
   fetch(`${env.SUPABASE_URL.replace(/\/$/, "")}/rest/v1/${path}`, {
@@ -57,7 +64,7 @@ function readRow(row) {
   const m = row.metadata || {};
   const item = m.legacy?.item_metadata || {};
   const channels = (m.channels || item.platforms || []).map((c) => String(c).toLowerCase())
-    .filter((c) => ["instagram", "facebook", "linkedin", "hub"].includes(c));
+    .filter((c) => ["instagram", "instagram_studio", "facebook", "linkedin", "hub"].includes(c));
   const tags = (row.hashtags || []).map((h) => (h.startsWith("#") ? h : `#${h}`)).join(" ");
   const caption = [row.primary_content, tags].filter(Boolean).join("\n\n").trim();
   const liCaption = (m.content_linkedin || item.content_linkedin || item.linkedin || row.primary_content || "").trim();
@@ -68,35 +75,36 @@ function readRow(row) {
 }
 
 // Instagram: one image, a carousel, or a Reel. Poll the container, publish, read back the permalink.
-async function waitFinished(container) {
+async function waitFinished(container, acct = IG.main) {
   let status = "";
   for (let i = 0; i < 30 && status !== "FINISHED"; i++) {
     await new Promise((r) => setTimeout(r, i ? 10_000 : 3_000));
-    ({ status_code: status } = await graph(`${GRAPH}/${container}?fields=status_code&access_token=${env.META_PAGE_TOKEN}`));
+    ({ status_code: status } = await graph(`${acct.base}/${container}?fields=status_code&access_token=${acct.token()}`));
     if (status === "ERROR" || status === "EXPIRED") throw new Error(`container ${container} ${status}`);
   }
   if (status !== "FINISHED") throw new Error(`container ${container} not ready after 5 min`);
 }
-async function instagram({ caption, media }) {
+async function instagram({ caption, media }, acct = IG.main) {
+  const form = (o) => new URLSearchParams({ ...o, access_token: acct.token() });
   let container;
   if (media.length === 1 && isVideo(media[0])) {
-    ({ id: container } = await graph(`${GRAPH}/${IG_ID}/media`, { method: "POST", body: metaForm({ media_type: "REELS", video_url: media[0], caption, share_to_feed: "true" }) }));
+    ({ id: container } = await graph(`${acct.base}/${acct.id}/media`, { method: "POST", body: form({ media_type: "REELS", video_url: media[0], caption, share_to_feed: "true" }) }));
   } else if (media.length === 1) {
-    ({ id: container } = await graph(`${GRAPH}/${IG_ID}/media`, { method: "POST", body: metaForm({ image_url: media[0], caption }) }));
+    ({ id: container } = await graph(`${acct.base}/${acct.id}/media`, { method: "POST", body: form({ image_url: media[0], caption }) }));
   } else {
     const children = [];
     for (const u of media.slice(0, 10)) {
-      const { id } = await graph(`${GRAPH}/${IG_ID}/media`, {
-        method: "POST", body: metaForm(isVideo(u) ? { media_type: "VIDEO", video_url: u, is_carousel_item: "true" } : { image_url: u, is_carousel_item: "true" }),
+      const { id } = await graph(`${acct.base}/${acct.id}/media`, {
+        method: "POST", body: form(isVideo(u) ? { media_type: "VIDEO", video_url: u, is_carousel_item: "true" } : { image_url: u, is_carousel_item: "true" }),
       });
-      await waitFinished(id);
+      await waitFinished(id, acct);
       children.push(id);
     }
-    ({ id: container } = await graph(`${GRAPH}/${IG_ID}/media`, { method: "POST", body: metaForm({ media_type: "CAROUSEL", children: children.join(","), caption }) }));
+    ({ id: container } = await graph(`${acct.base}/${acct.id}/media`, { method: "POST", body: form({ media_type: "CAROUSEL", children: children.join(","), caption }) }));
   }
-  await waitFinished(container);
-  const { id } = await graph(`${GRAPH}/${IG_ID}/media_publish`, { method: "POST", body: metaForm({ creation_id: container }) });
-  const { permalink } = await graph(`${GRAPH}/${id}?fields=permalink&access_token=${env.META_PAGE_TOKEN}`);
+  await waitFinished(container, acct);
+  const { id } = await graph(`${acct.base}/${acct.id}/media_publish`, { method: "POST", body: form({ creation_id: container }) });
+  const { permalink } = await graph(`${acct.base}/${id}?fields=permalink&access_token=${acct.token()}`);
   if (!permalink) throw new Error(`published ${id} but returned no permalink`);
   return { id, url: permalink };
 }
@@ -176,6 +184,7 @@ async function hub({ hubCaption, media }, channelID = HUB_FORUM) {
 
 const LANES = {
   instagram: { name: "Instagram", post: instagram, ready: () => !!env.META_PAGE_TOKEN },
+  instagram_studio: { name: "Instagram @studio.blkout", post: (info) => instagram(info, IG.studio), ready: () => !!env.IG_STUDIO_TOKEN },
   facebook: { name: "Facebook", post: facebook, ready: () => !!env.META_PAGE_TOKEN },
   linkedin: { name: "LinkedIn", post: linkedin, ready: () => !!(env.LINKEDIN_REFRESH_TOKEN && env.LINKEDIN_CLIENT_SECRET) },
   hub: { name: "BLKOUTHUB", post: hub, ready: () => !!env.HEARTBEAT_API_KEY },
