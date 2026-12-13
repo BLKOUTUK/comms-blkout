@@ -1,5 +1,5 @@
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { Layout } from '@/components/layout/Layout';
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
 import {
@@ -15,6 +15,8 @@ import {
   Loader2,
   AlertCircle
 } from 'lucide-react';
+import { EventTagEditor } from '@/components/admin/EventTagEditor';
+import { buildTagModel, meaningfulTags, type TaggedEvent } from '@/lib/tagSuggestions';
 
 interface Event {
   id: string;
@@ -87,6 +89,10 @@ export function EventModeration() {
   const [expandedEvent, setExpandedEvent] = useState<string | null>(null);
   const [actionLoading, setActionLoading] = useState<string | null>(null);
 
+  // Earlier approved events: what the tag suggestions learn from. Grows as you approve.
+  const [tagHistory, setTagHistory] = useState<TaggedEvent[]>([]);
+  const tagModel = useMemo(() => (tagHistory.length ? buildTagModel(tagHistory) : null), [tagHistory]);
+
   const [openings, setOpenings] = useState<Opening[]>([]);
   const [openingsLoading, setOpeningsLoading] = useState(true);
   const [openingsError, setOpeningsError] = useState<string | null>(null);
@@ -113,6 +119,11 @@ export function EventModeration() {
   // Fetch the openings count once on mount too, so the tab badge is accurate
   // before the tab has ever been clicked.
   useEffect(() => {
+    supabase
+      .from('events')
+      .select('title, description, organizer, tags')
+      .eq('status', 'approved')
+      .then(({ data }) => setTagHistory((data as TaggedEvent[]) || []));
     fetchOpenings();
     fetchImages();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -150,6 +161,11 @@ export function EventModeration() {
   };
 
   const updateEventStatus = async (eventId: string, newStatus: 'approved' | 'rejected') => {
+    const target = events.find(e => e.id === eventId);
+    if (newStatus === 'approved' && target && meaningfulTags(target.tags).length === 0) {
+      alert('Add at least one tag before approving.');
+      return;
+    }
     setActionLoading(eventId);
     try {
       const { error: updateError } = await supabase
@@ -162,6 +178,7 @@ export function EventModeration() {
       // A newly approved event gets looked at for a picture straight away; anything found
       // lands in the Images tab. Fire and forget: the nightly pass catches any miss.
       if (newStatus === 'approved') {
+        if (target) setTagHistory(prev => [...prev, target]); // the next suggestion learns from this one
         imageRequest({ action: 'scan' }).then(() => fetchImages()).catch(() => {});
       }
 
@@ -180,6 +197,24 @@ export function EventModeration() {
   // tags (GatheringCard.tsx). '18+' is the one we add; switching off removes them all.
   const ADULTS_ONLY_TAGS = ['18+', 'adults only', 'adult', '18 plus', 'over 18', 'kink', 'fetish', 'play party', 'nsfw'];
   const isAdultsOnly = (event: Event) => (event.tags || []).some(t => ADULTS_ONLY_TAGS.includes(t.toLowerCase()));
+
+  const saveTags = async (event: Event, tags: string[]) => {
+    setActionLoading(event.id);
+    try {
+      const { data, error: updateError } = await supabase
+        .from('events')
+        .update({ tags })
+        .eq('id', event.id)
+        .select('id, tags');
+      if (updateError) throw updateError;
+      if (!data || data.length !== 1) throw new Error('the change was not saved');
+      setEvents(prev => prev.map(e => (e.id === event.id ? { ...e, tags: data[0].tags } : e)));
+    } catch (err) {
+      alert(`Failed to save tags: ${err instanceof Error ? err.message : 'Unknown error'}`);
+    } finally {
+      setActionLoading(null);
+    }
+  };
 
   const toggleAdultsOnly = async (event: Event) => {
     setActionLoading(event.id);
@@ -494,6 +529,12 @@ export function EventModeration() {
                         </span>
                       )}
                     </div>
+                    <EventTagEditor
+                      event={event}
+                      model={tagModel}
+                      busy={actionLoading === event.id}
+                      onChange={(tags) => saveTags(event, tags)}
+                    />
                   </div>
 
                   {/* Action Buttons */}
@@ -532,9 +573,9 @@ export function EventModeration() {
                       <>
                         <button
                           onClick={() => updateEventStatus(event.id, 'approved')}
-                          disabled={actionLoading === event.id}
-                          className="p-2 text-green-600 hover:bg-green-50 rounded-lg transition-colors disabled:opacity-50"
-                          title="Approve"
+                          disabled={actionLoading === event.id || meaningfulTags(event.tags).length === 0}
+                          className="p-2 text-green-600 hover:bg-green-50 rounded-lg transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+                          title={meaningfulTags(event.tags).length === 0 ? 'Add at least one tag to approve' : 'Approve'}
                         >
                           {actionLoading === event.id ? (
                             <Loader2 className="animate-spin" size={20} />
