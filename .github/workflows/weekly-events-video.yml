@@ -13,6 +13,10 @@ on:
   schedule:
     # 10:00 UTC = 10:00 GMT. During BST (from 28 Mar 2027) this is 11:00; move to 09:00 then.
     - cron: "0 10 * * 4"
+    # Christmas 2026 only (Rob, 21 Dec 2026): run Wednesday 23 Dec instead of Thursday 24 Dec.
+    # The "christmas" job below lets this cron through only in 2026 and stops Thu 24 Dec 2026.
+    # Remove both after Christmas.
+    - cron: "0 10 23 12 *"
   workflow_dispatch:
     inputs:
       send_for_signoff:
@@ -36,7 +40,26 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  christmas:
+    runs-on: ubuntu-latest
+    outputs:
+      skip: ${{ steps.check.outputs.skip }}
+    steps:
+      - id: check
+        env:
+          EVENT: ${{ github.event_name }}
+          SCHED: ${{ github.event.schedule }}
+        run: |
+          today=$(date -u +%F); skip=false
+          if [ "$EVENT" = "schedule" ]; then
+            [ "$today" = "2026-12-24" ] && skip=true
+            [ "$SCHED" = "0 10 23 12 *" ] && [ "$today" != "2026-12-23" ] && skip=true
+          fi
+          echo "skip=$skip" >> "$GITHUB_OUTPUT"; echo "today=$today schedule=$SCHED skip=$skip"
+
   render:
+    needs: christmas
+    if: needs.christmas.outputs.skip != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     defaults:
