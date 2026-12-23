@@ -12,7 +12,7 @@
  * - cron/: Scheduled job handling
  */
 
-import type { VercelRequest, VercelResponse } from '@vercel/node';
+import type { Request, Response } from 'express';
 import { supabase, NEWSLETTER_SPECS } from './config.js';
 import type { NewsletterSection } from './types.js';
 import { fetchEvents, fetchArticles, fetchResources, fetchIntelligence } from './content/index.js';
@@ -33,7 +33,7 @@ import { handleCronJob } from './cron/index.js';
 /**
  * Main API handler
  */
-export default async function handler(req: VercelRequest, res: VercelResponse) {
+export default async function handler(req: Request, res: Response) {
   if (!supabase) {
     return res.status(500).json({ error: 'Database not configured' });
   }

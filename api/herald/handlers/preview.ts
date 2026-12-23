@@ -3,13 +3,13 @@
  * Handle newsletter preview and export requests
  */
 
-import type { VercelRequest, VercelResponse } from '@vercel/node';
+import type { Request, Response } from 'express';
 import { supabase } from '../config.js';
 
 /**
  * Handle preview request
  */
-export async function handlePreview(req: VercelRequest, res: VercelResponse) {
+export async function handlePreview(req: Request, res: Response) {
   const { id } = req.query;
 
   if (!id || typeof id !== 'string') {
@@ -33,7 +33,7 @@ export async function handlePreview(req: VercelRequest, res: VercelResponse) {
 /**
  * Handle export request
  */
-export async function handleExport(req: VercelRequest, res: VercelResponse) {
+export async function handleExport(req: Request, res: Response) {
   const { id, format = 'html' } = req.query;
 
   if (!id || typeof id !== 'string') {

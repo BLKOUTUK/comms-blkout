@@ -3,7 +3,7 @@
  * Exchanges code for long-lived token, fetches Page + IG Business Account IDs,
  * stores tokens in Supabase platform_tokens table.
  */
-import type { VercelRequest, VercelResponse } from '@vercel/node';
+import type { Request, Response } from 'express';
 import { createClient } from '@supabase/supabase-js';
 import { consumeState } from '../_state.js';
 
@@ -20,7 +20,7 @@ const supabase = SUPABASE_URL && SUPABASE_KEY
   ? createClient(SUPABASE_URL, SUPABASE_KEY)
   : null;
 
-export default async function handler(req: VercelRequest, res: VercelResponse) {
+export default async function handler(req: Request, res: Response) {
   const { code, error, error_description } = req.query;
 
   if (error) {

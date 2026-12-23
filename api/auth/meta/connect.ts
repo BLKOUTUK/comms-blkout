@@ -2,7 +2,7 @@
  * Meta (Facebook/Instagram) OAuth Connect
  * Redirects to Facebook Login with permissions for page posting + Instagram publishing
  */
-import type { VercelRequest, VercelResponse } from '@vercel/node';
+import type { Request, Response } from 'express';
 import { issueState } from '../_state.js';
 
 const CLIENT_ID = process.env.VITE_INSTAGRAM_CLIENT_ID;
@@ -17,7 +17,7 @@ const SCOPES = [
   'pages_show_list',         // List pages the user manages
 ].join(',');
 
-export default async function handler(_req: VercelRequest, res: VercelResponse) {
+export default async function handler(_req: Request, res: Response) {
   if (!CLIENT_ID) {
     return res.status(500).json({ error: 'META_CLIENT_ID not configured' });
   }

@@ -3,7 +3,7 @@
  * Execute agent tasks with intelligence context
  */
 
-import type { VercelRequest, VercelResponse } from '@vercel/node';
+import type { Request, Response } from 'express';
 import { supabase, OPENROUTER_API_KEY } from '../config.js';
 import { fetchIntelligence } from '../content/intelligence.js';
 import { AGENT_PROMPTS } from './prompts.js';
@@ -11,7 +11,7 @@ import { AGENT_PROMPTS } from './prompts.js';
 /**
  * Handle agent execution with intelligence
  */
-export async function handleAgentExecution(req: VercelRequest, res: VercelResponse) {
+export async function handleAgentExecution(req: Request, res: Response) {
   const { agent_type, task_id, title, description, target_platform } = req.body;
 
   if (!agent_type || !title) {

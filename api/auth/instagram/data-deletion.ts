@@ -1,4 +1,4 @@
-import type { VercelRequest, VercelResponse } from '@vercel/node';
+import type { Request, Response } from 'express';
 import crypto from 'crypto';
 
 const APP_SECRET = process.env.VITE_INSTAGRAM_CLIENT_SECRET;
@@ -36,7 +36,7 @@ function generateConfirmationCode(): string {
   return `BLKOUT-DEL-${Date.now()}-${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
 }
 
-export default async function handler(req: VercelRequest, res: VercelResponse) {
+export default async function handler(req: Request, res: Response) {
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Method not allowed' });
   }

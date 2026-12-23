@@ -40,7 +40,7 @@ The BLKOUT Communications System (`comms-blkout`) is a full-stack web applicatio
 | Routing | React Router 7 |
 | Backend | Supabase (PostgreSQL + Auth) |
 | AI | Google Gemini, OpenRouter (Claude) |
-| API | Vercel Serverless Functions |
+| API | Express (`server.ts`) on Coolify |
 | Email | SendFox, Resend |
 
 ---
@@ -72,11 +72,10 @@ comms-blkout/
 │   │   └── socialsync/   # AI generation services
 │   ├── styles/           # Global CSS
 │   └── types/            # TypeScript definitions
-├── api/                  # Vercel serverless functions
+├── api/                  # API handlers, registered in server.ts
 │   ├── auth/             # OAuth handlers
 │   ├── herald/           # Newsletter generation API
 │   ├── social-diary/     # Social content research
-│   └── webhooks/         # Platform webhooks
 ├── supabase/
 │   └── migrations/       # Database migrations
 ├── n8n-workflows/        # Automation workflow configs
@@ -87,8 +86,8 @@ comms-blkout/
 
 ```
 ┌─────────────────┐    ┌──────────────────┐    ┌─────────────────┐
-│   React App     │───▶│  Supabase DB     │◀───│  Vercel API     │
-│   (Frontend)    │    │  (PostgreSQL)    │    │  (Serverless)   │
+│   React App     │───▶│  Supabase DB     │◀───│  Express API    │
+│   (Frontend)    │    │  (PostgreSQL)    │    │  (Coolify)      │
 └─────────────────┘    └──────────────────┘    └─────────────────┘
         │                       │                      │
         ▼                       ▼                      ▼
@@ -448,32 +447,9 @@ The system uses these primary tables:
 
 ## Deployment
 
-### Vercel Deployment
-
-```bash
-# Build for production
-npm run build
-
-# Deploy to Vercel
-vercel --prod
-```
-
-### Environment Setup
-
-1. Add all environment variables in Vercel dashboard
-2. Configure Supabase connection
-3. Set up custom domain if needed
-
-### Vercel Configuration
-
-`vercel.json`:
-```json
-{
-  "framework": "vite",
-  "buildCommand": "npm run build",
-  "outputDirectory": "dist"
-}
-```
+The app deploys on Coolify from the `Dockerfile`: it builds the Vite front end and the
+Express server (`server.ts`, which registers the `api/` handlers) and runs `npm start`.
+Environment variables are set on the Coolify application.
 
 ---
 

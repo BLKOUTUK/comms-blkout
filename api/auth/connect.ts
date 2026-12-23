@@ -1,4 +1,4 @@
-import type { VercelRequest, VercelResponse } from '@vercel/node';
+import type { Request, Response } from 'express';
 import { issueState } from './_state.js';
 
 // OAuth configuration for each platform
@@ -45,7 +45,7 @@ const OAUTH_CONFIG = {
 
 type Platform = keyof typeof OAUTH_CONFIG;
 
-export default async function handler(req: VercelRequest, res: VercelResponse) {
+export default async function handler(req: Request, res: Response) {
   const { platform } = req.query;
 
   if (!platform || typeof platform !== 'string') {

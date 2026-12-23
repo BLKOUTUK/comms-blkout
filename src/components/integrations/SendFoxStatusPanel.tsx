@@ -136,7 +136,7 @@ export function SendFoxStatusPanel({
               <p className="font-medium text-amber-800">Configuration Required</p>
               <p className="text-amber-700 mt-1">
                 The <code className="bg-amber-100 px-1 rounded">SENDFOX_API_KEY</code> environment
-                variable needs to be set in Vercel to enable email integration.
+                variable needs to be set in Coolify to enable email integration.
               </p>
               <a
                 href="https://sendfox.com/account/api"

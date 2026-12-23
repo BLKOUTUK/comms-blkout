@@ -3,13 +3,13 @@
  * Aggregate intelligence from various BLKOUT services
  */
 
-import type { VercelRequest, VercelResponse } from '@vercel/node';
+import type { Request, Response } from 'express';
 import { supabase } from '../config.js';
 
 /**
  * Handle intelligence aggregation from all services
  */
-export async function handleAggregateIntelligence(_req: VercelRequest, res: VercelResponse) {
+export async function handleAggregateIntelligence(_req: Request, res: Response) {
   console.log('[Herald] Starting intelligence aggregation...');
 
   try {

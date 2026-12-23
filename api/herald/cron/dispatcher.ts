@@ -10,7 +10,7 @@
  * reason while the other jobs still run.
  */
 
-import type { VercelResponse } from '@vercel/node';
+import type { Response } from 'express';
 import { runHeraldWeekly, runHeraldMonthly, runListenerResearch, generationFailureReason } from './jobs.js';
 import { runMetricsSync } from '../handlers/metrics-sync.js';
 
@@ -33,7 +33,7 @@ async function runJob(job: string, run: () => Promise<string>): Promise<JobResul
 /**
  * Handle scheduled cron jobs - single dispatcher handles all schedules
  */
-export async function handleCronJob(jobType: string, res: VercelResponse) {
+export async function handleCronJob(jobType: string, res: Response) {
   console.log(`[Cron] Running job: ${jobType}`);
 
   // For daily dispatcher, check what jobs should run today

@@ -1,4 +1,4 @@
-import type { VercelRequest, VercelResponse } from '@vercel/node';
+import type { Request, Response } from 'express';
 import { createClient } from '@supabase/supabase-js';
 import { consumeState } from './_state.js';
 
@@ -123,7 +123,7 @@ const PLATFORMS = {
 
 type Platform = keyof typeof PLATFORMS;
 
-export default async function handler(req: VercelRequest, res: VercelResponse) {
+export default async function handler(req: Request, res: Response) {
   const { platform, code, error, error_description } = req.query;
 
   if (!platform || typeof platform !== 'string') {

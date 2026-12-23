@@ -3,13 +3,13 @@
  * Handle SendFox list fetching and campaign preparation
  */
 
-import type { VercelRequest, VercelResponse } from '@vercel/node';
+import type { Request, Response } from 'express';
 import { supabase, SENDFOX_API_KEY, SENDFOX_LISTS } from '../config.js';
 
 /**
  * Handle SendFox lists fetch
  */
-export async function handleSendFoxLists(req: VercelRequest, res: VercelResponse) {
+export async function handleSendFoxLists(req: Request, res: Response) {
   if (!SENDFOX_API_KEY) {
     return res.status(500).json({ error: 'SendFox API key not configured' });
   }
@@ -47,7 +47,7 @@ export async function handleSendFoxLists(req: VercelRequest, res: VercelResponse
  * Schedule there. If SendFox rejects the request the response falls back to the
  * old shape (HTML + paste instructions) and says why. Rewritten 3 Sep 2026.
  */
-export async function handleSendFoxSend(req: VercelRequest, res: VercelResponse) {
+export async function handleSendFoxSend(req: Request, res: Response) {
   if (!SENDFOX_API_KEY) {
     return res.status(500).json({ error: 'SendFox API key not configured' });
   }

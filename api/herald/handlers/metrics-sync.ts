@@ -8,7 +8,7 @@
  *   → next Herald generation uses updated scores
  */
 
-import type { VercelRequest, VercelResponse } from '@vercel/node';
+import type { Request, Response } from 'express';
 import { supabase, SENDFOX_API_KEY } from '../config.js';
 
 // ─── Types ───────────────────────────────────────────────────────────
@@ -334,7 +334,7 @@ async function syncEditionMetrics(
  * Pulls latest metrics from SendFox for all sent editions.
  * Can also accept { sendfox_campaign_id, edition_id } for manual linking.
  */
-export async function handleMetricsSync(req: VercelRequest, res: VercelResponse) {
+export async function handleMetricsSync(req: Request, res: Response) {
   if (!SENDFOX_API_KEY) {
     return res.status(500).json({ error: 'SendFox API key not configured. Set SENDFOX_API_KEY in environment.' });
   }

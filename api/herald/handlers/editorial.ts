@@ -3,7 +3,7 @@
  * Handle editorial prompt and reply workflows
  */
 
-import type { VercelRequest, VercelResponse } from '@vercel/node';
+import type { Request, Response } from 'express';
 import { supabase, RESEND_API_KEY, EDITOR_EMAIL, EDITOR_NAME, EDITOR_AVATAR_URL, OPENROUTER_API_KEY } from '../config.js';
 import { generateHTMLWithEditor } from '../generators/html.js';
 import type { NewsletterSection } from '../types.js';
@@ -11,7 +11,7 @@ import type { NewsletterSection } from '../types.js';
 /**
  * Send editorial prompt email
  */
-export async function handleSendEditorialPrompt(req: VercelRequest, res: VercelResponse) {
+export async function handleSendEditorialPrompt(req: Request, res: Response) {
   const { edition_id } = req.body;
 
   if (!edition_id) {
@@ -128,7 +128,7 @@ export async function handleSendEditorialPrompt(req: VercelRequest, res: VercelR
 /**
  * Process editorial reply and generate From the Editor section
  */
-export async function handleEditorialReply(req: VercelRequest, res: VercelResponse) {
+export async function handleEditorialReply(req: Request, res: Response) {
   const { edition_id, topic, key_takeaway } = req.body;
 
   if (!edition_id || !topic) {
