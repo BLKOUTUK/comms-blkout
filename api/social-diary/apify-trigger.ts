@@ -79,7 +79,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   // Verify authorization
   const cronSecret = req.headers['authorization'];
   const isAuthorized =
-    cronSecret === `Bearer ${process.env.CRON_SECRET}` ||
+    // Unset CRON_SECRET must not match the literal header "Bearer undefined".
+    (Boolean(process.env.CRON_SECRET) && cronSecret === `Bearer ${process.env.CRON_SECRET}`) ||
     req.headers['x-vercel-cron'] === '1' ||
     process.env.NODE_ENV === 'development' ||
     req.method === 'POST';
