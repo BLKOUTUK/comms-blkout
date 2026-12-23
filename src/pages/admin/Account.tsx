@@ -14,7 +14,7 @@ const HOMES: { what: string; where: string; href?: string; internal?: boolean }[
   { what: 'Adding a bank statement to the books', where: 'the Finance panel in Mission Control (localhost:8765)' },
   { what: 'Writing and sending a newsletter', where: 'the blkout-newsletter skill; sending is SendFox', href: 'https://sendfox.com' },
   { what: 'Branded images and video', where: 'the blkout-image-gen skill' },
-  { what: 'Posting to social platforms', where: 'the Zapier routines — see the posting playbook' },
+  { what: 'Posting to social platforms', where: 'the register poster: a GitHub Actions job (post-register.yml) that posts scheduled rows from the content register' },
 ];
 
 function Homes() {

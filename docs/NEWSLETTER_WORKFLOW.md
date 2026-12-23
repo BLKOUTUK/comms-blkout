@@ -305,7 +305,7 @@ SENDFOX_API_KEY=<needs verification>
 # Editor for prompts
 EDITOR_EMAIL=rob@blkoutuk.com
 EDITOR_NAME=Rob
-EDITOR_AVATAR_URL=https://comms-blkout.vercel.app/images/editor-avatar.png
+EDITOR_AVATAR_URL=https://comms.blkoutuk.com/images/editor-avatar.png
 
 # OpenRouter for AI generation
 OPENROUTER_API_KEY=<configured in production>

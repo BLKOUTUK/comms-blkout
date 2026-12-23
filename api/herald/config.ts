@@ -13,7 +13,7 @@ export const RESEND_API_KEY = process.env.RESEND_API_KEY;
 export const SENDFOX_API_KEY = process.env.SENDFOX_API_KEY;
 export const EDITOR_EMAIL = process.env.EDITOR_EMAIL || 'rob@blkoutuk.com';
 export const EDITOR_NAME = process.env.EDITOR_NAME || 'Rob';
-export const EDITOR_AVATAR_URL = process.env.EDITOR_AVATAR_URL || 'https://comms-blkout.vercel.app/images/editor-avatar.png';
+export const EDITOR_AVATAR_URL = process.env.EDITOR_AVATAR_URL || 'https://comms.blkoutuk.com/images/editor-avatar.png';
 
 // SendFox list mapping
 export const SENDFOX_LISTS = {
