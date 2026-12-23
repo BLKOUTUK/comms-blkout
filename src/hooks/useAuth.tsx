@@ -34,10 +34,11 @@ export function AuthProvider({ children }: AuthProviderProps) {
       return;
     }
 
-    // Check if Supabase is configured
+    // Not configured: no one is signed in (no demo admin). Sign-in then fails with
+    // "Supabase is not configured", so the misconfigured build is visible at the login page.
     if (!isSupabaseConfigured()) {
-      console.warn('⚠️ Supabase is not configured - Running in demo mode');
-      setUser(MOCK_USER);
+      console.error('Supabase is not configured - nobody can sign in to this build');
+      setUser(null);
       setIsLoading(false);
       return;
     }
