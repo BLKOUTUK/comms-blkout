@@ -4,7 +4,6 @@ import { createClient } from '@supabase/supabase-js';
 // Environment variables (set in Vercel dashboard)
 const TAVILY_API_KEY = process.env.TAVILY_API_KEY;
 const OPENROUTER_API_KEY = process.env.OPENROUTER_API_KEY;
-const APIFY_API_KEY = process.env.APIFY_API_KEY;
 const SUPABASE_URL = process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL;
 const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
 const NOTIFICATION_EMAIL = process.env.NOTIFICATION_EMAIL || 'berkeley@blkoutuk.com';
@@ -361,29 +360,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     console.log(`[Social Diary] Tavily found ${allResults.length} unique search results`);
 
-    // 1b. Trigger Apify actors asynchronously (they'll callback via webhook when done)
-    // This fires quickly and doesn't block the main research flow
-    if (APIFY_API_KEY) {
-      console.log('[Social Diary] Triggering Apify actors (async via webhook)...');
-      try {
-        const triggerResponse = await fetch(
-          `${process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : 'https://comms-blkout.vercel.app'}/api/social-diary/apify-trigger`,
-          {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' }
-          }
-        );
-        if (triggerResponse.ok) {
-          const triggerResult = await triggerResponse.json();
-          console.log('[Social Diary] Apify trigger result:', triggerResult);
-        }
-      } catch (triggerError) {
-        console.error('[Social Diary] Failed to trigger Apify:', triggerError);
-      }
-    } else {
-      console.log('[Social Diary] Apify not configured, skipping async scraping');
-    }
-
     console.log(`[Social Diary] Total search results: ${allResults.length}`);
 
     // Step 2: AI Curation for search results
@@ -411,11 +387,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         tavilyResults: allResults.length,
         curatedEvents: curatedEvents.length,
         savedEvents: savedCount,
-        apifyTriggered: !!APIFY_API_KEY,
         runDate: new Date().toISOString(),
         supabaseConfigured: !!supabase
       },
-      note: APIFY_API_KEY ? 'Apify scrapers triggered async - results arrive via webhook' : undefined,
       events: curatedEvents
     });
 

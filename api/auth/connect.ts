@@ -20,7 +20,7 @@ const OAUTH_CONFIG = {
   tiktok: {
     authUrl: 'https://www.tiktok.com/v2/auth/authorize/',
     clientId: process.env.VITE_TIKTOK_CLIENT_KEY,
-    redirectUri: process.env.VITE_TIKTOK_REDIRECT_URI || 'https://comms-blkout.vercel.app/api/auth/tiktok/callback',
+    redirectUri: process.env.VITE_TIKTOK_REDIRECT_URI || 'https://comms.blkoutuk.cloud/api/auth/callback?platform=tiktok',
     scope: 'user.info.basic,video.list,video.publish',
     responseType: 'code',
   },
