@@ -5,6 +5,7 @@
  */
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { createClient } from '@supabase/supabase-js';
+import { consumeState } from '../_state.js';
 
 const CLIENT_ID = process.env.VITE_INSTAGRAM_CLIENT_ID;
 const CLIENT_SECRET = process.env.VITE_INSTAGRAM_CLIENT_SECRET;
@@ -12,7 +13,8 @@ const REDIRECT_URI = process.env.META_REDIRECT_URI || 'https://comms.blkoutuk.cl
 const GRAPH_API = 'https://graph.facebook.com/v21.0';
 
 const SUPABASE_URL = process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL;
-const SUPABASE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.VITE_SUPABASE_ANON_KEY;
+// Service role only: platform_tokens is service-role-only, and the anon key must never write it.
+const SUPABASE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
 const supabase = SUPABASE_URL && SUPABASE_KEY
   ? createClient(SUPABASE_URL, SUPABASE_KEY)
@@ -28,6 +30,15 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   if (!code || !CLIENT_ID || !CLIENT_SECRET) {
     return res.status(400).json({ error: 'Missing code or app credentials' });
+  }
+
+  // Refuse a state this server did not issue, before the code is exchanged.
+  if (!consumeState('meta', req.query.state)) {
+    return res.status(403).json({ error: 'Invalid or expired OAuth state; start the connection again' });
+  }
+
+  if (!supabase) {
+    return res.status(500).json({ error: 'Server misconfigured: SUPABASE_SERVICE_ROLE_KEY not set, tokens cannot be stored' });
   }
 
   try {
@@ -89,12 +100,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     console.log('[Meta OAuth] Instagram Business Account:', igUsername || 'not linked', '(ID:', igAccountId || 'none', ')');
 
     // Step 4: Store tokens in Supabase
-    if (supabase) {
+    {
       const now = new Date().toISOString();
       const expiresAt = new Date(Date.now() + expiresIn * 1000).toISOString();
 
       // Store Facebook Page token
-      await supabase.from('platform_tokens').upsert({
+      const { error: fbError } = await supabase.from('platform_tokens').upsert({
         platform: 'facebook',
         account_id: pageId,
         account_name: pageName,
@@ -104,8 +115,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       }, { onConflict: 'platform' });
 
       // Store Instagram Business Account token (uses same page token)
+      if (fbError) throw new Error(`Storing Facebook token failed: ${fbError.message}`);
+
       if (igAccountId) {
-        await supabase.from('platform_tokens').upsert({
+        const { error: igError } = await supabase.from('platform_tokens').upsert({
           platform: 'instagram',
           account_id: igAccountId,
           account_name: igUsername || pageName,
@@ -113,11 +126,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           expires_at: expiresAt,
           updated_at: now,
         }, { onConflict: 'platform' });
+        if (igError) throw new Error(`Storing Instagram token failed: ${igError.message}`);
       }
 
       console.log('[Meta OAuth] Tokens stored in Supabase');
-    } else {
-      console.warn('[Meta OAuth] Supabase not configured — tokens not stored');
     }
 
     // Redirect back to admin with success info

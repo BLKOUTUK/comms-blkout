@@ -1,5 +1,5 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import crypto from 'crypto';
+import { issueState } from './_state.js';
 
 // OAuth configuration for each platform
 const OAUTH_CONFIG = {
@@ -69,8 +69,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     });
   }
 
-  // Generate state for CSRF protection
-  const state = crypto.randomBytes(16).toString('hex');
+  // Generate state for CSRF protection; the callback refuses any state not issued here
+  const state = issueState(platform);
 
   // Build authorization URL
   const params = new URLSearchParams({

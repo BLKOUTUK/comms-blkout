@@ -3,6 +3,7 @@
  * Redirects to Facebook Login with permissions for page posting + Instagram publishing
  */
 import type { VercelRequest, VercelResponse } from '@vercel/node';
+import { issueState } from '../_state.js';
 
 const CLIENT_ID = process.env.VITE_INSTAGRAM_CLIENT_ID;
 const REDIRECT_URI = process.env.META_REDIRECT_URI || 'https://comms.blkoutuk.cloud/api/auth/meta/callback';
@@ -26,7 +27,7 @@ export default async function handler(_req: VercelRequest, res: VercelResponse) 
   authUrl.searchParams.set('redirect_uri', REDIRECT_URI);
   authUrl.searchParams.set('scope', SCOPES);
   authUrl.searchParams.set('response_type', 'code');
-  authUrl.searchParams.set('state', 'blkout_meta_connect');
+  authUrl.searchParams.set('state', issueState('meta'));
 
   return res.redirect(authUrl.toString());
 }

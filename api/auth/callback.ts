@@ -1,5 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { createClient } from '@supabase/supabase-js';
+import { consumeState } from './_state.js';
 
 const SUPABASE_URL = process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL;
 const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -143,6 +144,16 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return res.status(400).json({ error: 'No authorization code provided' });
   }
 
+  // Refuse a state this server did not issue, before the code is exchanged.
+  if (!consumeState(platform, req.query.state)) {
+    return res.status(403).json({ error: 'Invalid or expired OAuth state; start the connection again' });
+  }
+
+  // Tokens can only be stored with the service role; without it, stop before the exchange.
+  if (!supabase) {
+    return res.status(500).json({ error: 'Server misconfigured: SUPABASE_SERVICE_ROLE_KEY not set, token cannot be stored' });
+  }
+
   try {
     // Exchange code for access token
     const tokenData = await config.exchangeToken(String(code), config);
@@ -172,14 +183,14 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     console.log(`${platform} connected:`, profile);
 
     // Store token in Supabase for the publish handler to use
-    if (supabase) {
+    {
       const accountId = profile.sub || profile.id || profile.user_id || profile.open_id || '';
       const accountName = profile.name || profile.username || platform;
       const expiresAt = tokenData.expires_in
         ? new Date(Date.now() + tokenData.expires_in * 1000).toISOString()
         : null;
 
-      await supabase.from('platform_tokens').upsert({
+      const { error: storeError } = await supabase.from('platform_tokens').upsert({
         platform,
         access_token: accessToken,
         refresh_token: tokenData.refresh_token || null,
@@ -189,6 +200,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         updated_at: new Date().toISOString(),
       }, { onConflict: 'platform' });
 
+      if (storeError) {
+        console.error(`[Auth] Storing ${platform} token FAILED:`, storeError.message);
+        return res.redirect(`/admin/socialsync?${platform}_error=${encodeURIComponent('Token could not be stored')}`);
+      }
       console.log(`[Auth] Stored ${platform} token for ${accountName}`);
     }
 
