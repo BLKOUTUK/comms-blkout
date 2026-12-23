@@ -20,6 +20,22 @@ export interface SessionUser {
   email: string;
 }
 
+// Who may use the guarded routes. A valid session is not enough: every guarded path is an
+// admin action (finance, newsletter send, social publish, OAuth connect), and any member
+// can hold a session in the shared Supabase project. ADMIN_EMAILS (comma-separated)
+// overrides the default list. (23 Dec 2026: only one team member.)
+const DEFAULT_ADMIN_EMAILS = ['rob@blkoutuk.com'];
+
+export function adminEmails(): string[] {
+  const raw = process.env.ADMIN_EMAILS;
+  const list = raw ? raw.split(',') : DEFAULT_ADMIN_EMAILS;
+  return list.map((e) => e.trim().toLowerCase()).filter(Boolean);
+}
+
+export function isAdmin(user: SessionUser): boolean {
+  return adminEmails().includes((user.email || '').trim().toLowerCase());
+}
+
 /** Paths behind the guard. Prefix-matched by express, so '/api/admin' covers /api/admin/*. */
 export const GUARDED_PATHS = [
   '/api/admin',
@@ -74,6 +90,10 @@ export async function requireSession(req: Request, res: Response): Promise<Sessi
   const user = await verifyToken(req.headers.authorization);
   if (!user) {
     res.status(401).json({ error: 'Sign in required' });
+    return null;
+  }
+  if (!isAdmin(user)) {
+    res.status(403).json({ error: 'Admin access only' });
     return null;
   }
   return user;
