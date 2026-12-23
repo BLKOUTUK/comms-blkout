@@ -78,7 +78,6 @@ comms-blkout/
 │   ├── social-diary/     # Social content research
 ├── supabase/
 │   └── migrations/       # Database migrations
-├── n8n-workflows/        # Automation workflow configs
 └── public/               # Static assets
 ```
 
